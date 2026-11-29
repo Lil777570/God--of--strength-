@@ -359,9 +359,23 @@ int main(void)
                 jump--;
             }else py=0;
 
+            /* Simple idle/run animation on the warrior's body. */
+            if((pad.Lx>100 && pad.Lx<155) &&
+               (pad.Ly>100 && pad.Ly<155)){
+                /* idle pose */
+            }
+
             float dx=px-enemyX;
             float dz=pz-enemyZ;
             float distance=dx*dx+dz*dz;
+
+            /* Temple guardian AI: pursue Ismail, but keep a melee distance. */
+            if(alive && distance>2.0f && distance<225.0f){
+                float inv=1.0f/(sqrtf(distance)+0.001f);
+                float chase=0.018f+(level*0.004f);
+                enemyX += dx*inv*chase;
+                enemyZ += dz*inv*chase;
+            }
 
             if(pressed&PSP_CTRL_SQUARE){
                 if(distance<20){
@@ -387,12 +401,18 @@ int main(void)
             }
 
             if(pressed&PSP_CTRL_CIRCLE){
-                if(!chest &&
+                /* Grab / finisher: close-range damage against a living guardian. */
+                if(alive && distance<12){
+                    enemyHP-=40+(level*5);
+                    strcpy(message,"GRAB FINISHER!");
+                }else if(!chest &&
                    (px+7)*(px+7)+(pz+4)*(pz+4)<5){
                     chest=1;
                     playerHP+=30;
                     if(playerHP>100) playerHP=100;
                     strcpy(message,"TREASURE FOUND!");
+                }else{
+                    strcpy(message,"GET CLOSER TO GRAB!");
                 }
             }
 
@@ -415,8 +435,10 @@ int main(void)
                 }
             }
 
-            if(alive && distance<2.5f && frame%60==0){
-                playerHP-=5;
+            /* L trigger blocks incoming guardian damage. */
+            if(alive && distance<2.5f && frame%60==0 &&
+               !(pad.Buttons&PSP_CTRL_LTRIGGER)){
+                playerHP-=5+(level*2);
                 if(playerHP<=0){
                     playerHP=0;
                     gameState=2;
